@@ -87,6 +87,14 @@ claims:          # consumed by ClaimCheckStage
       sign: negative
       pval_below: 0.05
 
+parity:          # consumed by ParityCheckStage
+  ours_dir: ${output.tables_dir}
+  reference_dir: ${project_root}/original_outputs/tables
+  include: ["**/*.csv"]
+  abs_tol: 1.0e-8
+  rel_tol: 1.0e-6
+  fail_on_error: false
+
 default_module: reproducible_econ.examples.macro_demo
 
 stages:
