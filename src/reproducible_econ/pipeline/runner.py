@@ -78,6 +78,10 @@ class PipelineRunner:
                 )
                 continue
             stage_instance = defn.build()
+            skip_reason = stage_instance.skip_reason(config)
+            if skip_reason:
+                executor.record_skipped(defn.name, phase=defn.phase, class_path=defn.class_path, requires=defn.requires, produces=defn.produces, reason=skip_reason)
+                continue
             data = executor.run(
                 defn.name,
                 stage_instance,

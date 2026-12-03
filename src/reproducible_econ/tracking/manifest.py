@@ -92,7 +92,7 @@ class RunManifest:
         }
         return label
 
-    def record_stage(self, name, status, elapsed_sec, phase=None, class_path=None, fingerprint=None, cache_miss_reason=None, requires=None, produces=None, input_artifacts=None, output_artifacts=None, emitted_files=None):
+    def record_stage(self, name, status, elapsed_sec, phase=None, class_path=None, fingerprint=None, cache_miss_reason=None, requires=None, produces=None, input_artifacts=None, output_artifacts=None, emitted_files=None, command=None, skip_reason=None):
         """Record execution metadata and timing for a single stage."""
         elapsed = round(float(elapsed_sec), 6)
         self.data["stages"][name] = {
@@ -107,6 +107,8 @@ class RunManifest:
             "input_artifacts": dict(input_artifacts or {}),
             "output_artifacts": dict(output_artifacts or {}),
             "emitted_files": list(emitted_files or []),
+            "command": dict(command) if command else None,
+            "skip_reason": skip_reason,
         }
         self.data["stage_timings_sec"][name] = elapsed
 

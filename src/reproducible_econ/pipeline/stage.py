@@ -11,6 +11,10 @@ class BaseStage(ABC):
     def run(self, data, config):
         """Execute the stage and return the updated artifact dictionary."""
 
+    def skip_reason(self, config):
+        """Return a reason string to skip the stage before running, or None to run."""
+        return
+
 
 class StageDefinition:
     """Normalized specification and dynamic loader for a declared pipeline stage."""
