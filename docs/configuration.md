@@ -153,6 +153,29 @@ Top-level keys other than the reserved ones (`stages`, `default_module`, `includ
 | `init_args` | no | Keyword arguments passed to the stage class constructor |
 | `enabled_config` | no | Dotted config key; stage is skipped (and recorded as `skipped`) when falsy |
 
+#### External commands
+
+Any stage whose class subclasses `BaseStage` may implement `skip_reason(config)`; the runner records the stage as `skipped` with that `skip_reason` instead of running it. `reproducible_econ.pipeline.command.CommandStage` uses this for external programs:
+
+```yaml
+stages:
+  - name: run_reference_code
+    class_path: reproducible_econ.pipeline.command.CommandStage
+    phase: data
+    init_args:
+      argv: [matlab, -batch, "run_all"]
+      cwd: ${project_root}/replication/matlab
+      required_binary: matlab
+      version_argv: [matlab, -batch, "disp(version)"]
+      timeout: 3600
+```
+
+- `argv` is a list (no shell string); `cwd`, `env`, `timeout` are optional
+- `required_binary` (default: the first argv element) is looked up on `PATH`; when absent the stage is skipped with `binary_missing: <name>` and produces nothing, so a reference run is never recorded as a pass on a machine without the tool
+- The manifest stage record gains `command: {argv, cwd, exit_code, version_argv, version, stdout_tail, stderr_tail}`
+- A non-zero exit raises `RuntimeError`; the stage is not cached and should declare no `produces` DataFrames
+
+
 `StageGraph` raises `ValueError` on duplicate stage names, duplicate artifact producers, missing producers, and dependency cycles. An enabled stage cannot require an artifact from a disabled stage.
 
 ## Path Resolution
