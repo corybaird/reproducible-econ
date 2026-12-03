@@ -152,6 +152,17 @@ Top-level keys other than the reserved ones (`stages`, `default_module`, `includ
 | `cache_outputs` | no | Data keys persisted to cache; defaults to `produces` |
 | `init_args` | no | Keyword arguments passed to the stage class constructor |
 | `enabled_config` | no | Dotted config key; stage is skipped (and recorded as `skipped`) when falsy |
+| `artifacts` | no | Glob patterns under the project root; matched files are hashed into `run_manifest.json["outputs"]` under this stage (for outputs the parquet cache cannot hold) |
+
+#### Reference tree and numeric environment
+
+```yaml
+reference:            # optional; hashed into run_manifest.json["reference"]
+  dir: ${project_root}/original_outputs
+  source: "https://doi.org/... or the commit the tree was taken from"
+```
+
+`run_manifest.json["environment"]` is always written: BLAS backend and numpy version, plus `OMP_NUM_THREADS`, `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS` (`null` when unset). Thread count changes last-digit results, so two runs that differ only here are explained by the manifest rather than by guesswork.
 
 #### External commands
 

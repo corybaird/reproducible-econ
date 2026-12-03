@@ -44,7 +44,8 @@ flowchart LR
 2. Stage specs become `StageDefinition` objects; `StageGraph` validates the DAG and orders it.
 3. `StageExecutor` runs each stage: cached stages load/save parquet via `StageCache` keyed by `CacheFingerprint`; every stage's status is recorded in `RunManifest`.
 4. Non-cached emitter stages write tables, figures, macros, and the claims report under `output.reports_dir`; emitted files are hashed into the manifest.
-5. `executor.finalize()` writes `run_manifest.json` (plus optional timestamped copy) under `reports_dir`.
+5. Manifest provenance beyond DataFrames: `environment` (BLAS backend, numpy version, `OMP/OPENBLAS/MKL_NUM_THREADS`), `reference` (sha256 of every file under `reference.dir` plus `reference.source`), and `artifacts:` globs on any stage whose matched files are hashed into `outputs` under the stage name.
+6. `executor.finalize()` writes `run_manifest.json` (plus optional timestamped copy) under `reports_dir`.
 
 ## Overleaf Note
 

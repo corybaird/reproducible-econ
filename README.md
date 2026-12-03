@@ -13,7 +13,7 @@ Config-driven stage execution, atomic parquet DataFrame caching, provenance mani
 
 - **One-command pipeline runner:** Load a single YAML config (`includes:` + `${var}` interpolation), validate the stage DAG (cycle and missing-producer checks), and execute stages in topological order via `uv run python -m reproducible_econ.pipeline.runner --config <yaml>`.
 - **Atomic stage cache with v2 fingerprints:** Cache declared pandas DataFrame outputs as parquet with metadata sidecars, SHA-256 verification before load, retention pruning, and explicit `cache_miss_reason` diagnostics (`no_cache`, `no_cache_flag`, `fingerprint_changed: <components>`, `checksum_mismatch`, `metadata_mismatch`).
-- **Run manifest (`run_manifest.json`):** Record Git commit and dirty state (staged + unstaged), Python and public package versions, config SHA-256, input/output file inventories, per-stage timings/fingerprints/artifact summaries, and claim verification counts.
+- **Run manifest (`run_manifest.json`):** Record Git commit and dirty state (staged + unstaged), Python and public package versions, config SHA-256, input/output file inventories (including `artifacts:` globs for non-DataFrame outputs and an optional hashed `reference` tree), the numeric environment (BLAS backend, thread env vars), per-stage timings/fingerprints/artifact summaries, and claim verification counts.
 - **Report emitters:** Emit booktabs LaTeX tables (`LatexTableStage`), `\newcommand` paper macros (`LatexMacroStage`), optional matplotlib figures (`FigureStageBase`), declarative econometric claim checks (`ClaimCheckStage`), and output-vs-reference tree parity checks (`ParityCheckStage`).
 
 It intentionally contains no LLM, transformer, cloud, Overleaf API, or agent dependencies.
