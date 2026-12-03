@@ -7,6 +7,7 @@ import pandas as pd
 import pytest
 
 from reproducible_econ import BaseStage, PipelineRunner
+from reproducible_econ.pipeline.command import CommandStage
 
 
 class BuildFrameStage(BaseStage):
@@ -161,3 +162,25 @@ def test_lazy_pipeline_runner_export_and_unknown_attr():
     assert reproducible_econ.PipelineRunner is PipelineRunner
     with pytest.raises(AttributeError, match="no attribute 'NotARealExport'"):
         _ = reproducible_econ.NotARealExport
+
+
+def test_command_stage_records_and_skips_when_binary_missing(tmp_path):
+    cfg_path = tmp_path / "pipeline.yaml"
+    cfg_path.write_text(
+        f"output:\n  cache_dir: {tmp_path / 'cache'}\n  reports_dir: {tmp_path / 'reports'}\n"
+        f"stages:\n"
+        f"  - name: run_tool\n    class_path: reproducible_econ.pipeline.command.CommandStage\n    phase: data\n"
+        f"    init_args:\n      argv: ['{sys.executable}', '-c', 'print(42)']\n      version_argv: ['{sys.executable}', '--version']\n"
+        f"  - name: run_missing\n    class_path: reproducible_econ.pipeline.command.CommandStage\n"
+        f"    init_args:\n      argv: ['definitely-not-a-binary-xyz', '--flag']\n"
+    )
+    PipelineRunner(str(cfg_path)).run()
+    manifest = json.loads((tmp_path / "reports" / "run_manifest.json").read_text(encoding="utf-8"))
+    ran = manifest["stages"]["run_tool"]
+    assert ran["status"] == "executed" and ran["command"]["exit_code"] == 0 and ran["command"]["stdout_tail"].strip() == "42"
+    assert ran["command"]["version"].startswith("Python") or ran["command"]["version"]
+    skipped = manifest["stages"]["run_missing"]
+    assert skipped["status"] == "skipped" and skipped["skip_reason"] == "binary_missing: definitely-not-a-binary-xyz"
+
+    with pytest.raises(RuntimeError, match="exited 3"):
+        CommandStage([sys.executable, "-c", "raise SystemExit(3)"]).run({}, {})

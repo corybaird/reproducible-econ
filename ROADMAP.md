@@ -7,6 +7,7 @@ Status: `0.1.0` beta, stage runner, cache, manifest, emitters and claim checks o
 - Data download and standardization scripts for each applied project
 - More cache artifact types beyond pandas DataFrames
 - Parity checks against a reference output tree (shipped, `ParityCheckStage`)
+- External programs (MATLAB / Julia / Stata) as recorded stages (shipped, `CommandStage`)
 
 ## 0.2 - from paper to pipeline
 - Claim-check drafter: turn claims from [econ-pdf-extract](https://github.com/corybaird/econ-pdf-extract) into `claims:` entries

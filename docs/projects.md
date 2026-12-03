@@ -29,6 +29,10 @@ uv run --with "stats-transformer>=1.11.1" --extra figures \
   python -m reproducible_econ.pipeline.runner --config projects/gertler_karadi_2015/pipeline.yaml
 ```
 
+## Non-Python Reference Code
+
+When the original package is MATLAB, Julia or Stata, wrap its entry point as a `CommandStage` (see [configuration.md](configuration.md#external-commands)) instead of porting it. On a machine without the tool the stage is recorded as `skipped` with `binary_missing`; run it on a host that has the tool and commit the manifest alongside the reference outputs.
+
 ## Required Data
 
 Raw data under `data/raw/<project>/` is gitignored; download and standardize it before running. File lists and sources are in each project's README:

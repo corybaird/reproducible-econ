@@ -14,6 +14,7 @@ logger = logging.getLogger(__name__)
 EMITTED_FILES_KEY = "_reproducible_econ_emitted_files"
 CLAIMS_SUMMARY_KEY = "_reproducible_econ_claims_summary"
 PARITY_SUMMARY_KEY = "_reproducible_econ_parity_summary"
+COMMAND_RECORD_KEY = "_reproducible_econ_command_record"
 
 
 def _resolve_path(raw_path, project_root):
@@ -142,6 +143,7 @@ class StageExecutor:
             emitted_paths = data.pop(EMITTED_FILES_KEY, [])
             claims_summary = data.pop(CLAIMS_SUMMARY_KEY, None)
             parity_summary = data.pop(PARITY_SUMMARY_KEY, None)
+            command_record = data.pop(COMMAND_RECORD_KEY, None)
 
         for key in output_keys:
             if key not in data or not isinstance(data[key], pd.DataFrame):
@@ -185,12 +187,13 @@ class StageExecutor:
             input_artifacts=input_artifacts,
             output_artifacts=output_artifacts,
             emitted_files=emitted_labels,
+            command=command_record,
         )
         return data
 
-    def record_skipped(self, name, phase=None, class_path=None, requires=None, produces=None):
-        """Record a disabled stage in the manifest without executing it."""
-        logger.info("Stage %s: skipped (disabled by config)", name)
+    def record_skipped(self, name, phase=None, class_path=None, requires=None, produces=None, reason=None):
+        """Record a skipped stage in the manifest without executing it."""
+        logger.info("Stage %s: skipped (%s)", name, reason or "disabled by config")
         self._manifest.record_stage(
             name,
             status="skipped",
@@ -204,6 +207,7 @@ class StageExecutor:
             input_artifacts={},
             output_artifacts={},
             emitted_files=[],
+            skip_reason=reason,
         )
 
     def finalize(self):
