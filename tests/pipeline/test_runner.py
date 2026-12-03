@@ -184,3 +184,22 @@ def test_command_stage_records_and_skips_when_binary_missing(tmp_path):
 
     with pytest.raises(RuntimeError, match="exited 3"):
         CommandStage([sys.executable, "-c", "raise SystemExit(3)"]).run({}, {})
+
+def test_manifest_records_environment_reference_and_stage_artifacts(tmp_path):
+    (tmp_path / "ref").mkdir()
+    (tmp_path / "ref" / "table.csv").write_text("a\n1\n")
+    (tmp_path / "gen").mkdir()
+    (tmp_path / "gen" / "out.txt").write_text("x")
+    cfg_path = tmp_path / "pipeline.yaml"
+    cfg_path.write_text(
+        f"reference:\n  dir: {tmp_path / 'ref'}\n  source: recorded outputs from the reference run\n"
+        f"output:\n  cache_dir: {tmp_path / 'cache'}\n  reports_dir: {tmp_path / 'reports'}\n"
+        f"params:\n  n: 2\n"
+        f"default_module: {__name__}\n"
+        f"stages:\n  - name: build\n    class: BuildFrameStage\n    produces: [raw]\n    artifacts: ['gen/*.txt']\n"
+    )
+    PipelineRunner(str(cfg_path)).run()
+    manifest = json.loads((tmp_path / "reports" / "run_manifest.json").read_text(encoding="utf-8"))
+    assert set(manifest["environment"]["thread_env"]) == {"OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"}
+    assert manifest["reference"]["files"] == {"table.csv": __import__("hashlib").sha256(b"a\n1\n").hexdigest()}
+    assert any(k.endswith("out.txt") and v["stage"] == "build" for k, v in manifest["outputs"].items())
