@@ -114,6 +114,10 @@ class RunManifest:
         """Attach claim verification summary counts to the manifest."""
         self.data["claims"] = dict(summary)
 
+    def record_parity(self, summary):
+        """Attach output-vs-reference parity counts to the manifest."""
+        self.data["parity"] = dict(summary)
+
     def save(self, reports_dir, timestamped_copy=False):
         """Atomically write run_manifest.json and optional timestamped copy."""
         target_dir = Path(reports_dir)

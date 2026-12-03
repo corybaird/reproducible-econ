@@ -1,5 +1,6 @@
 import importlib
 import json
+import shutil
 
 import pandas as pd
 import pytest
@@ -10,6 +11,7 @@ from reproducible_econ.emitters import (
     FigureStageBase,
     LatexMacroStage,
     LatexTableStage,
+    ParityCheckStage,
 )
 from reproducible_econ.emitters.tables import escape_latex
 from reproducible_econ.pipeline.executor import StageExecutor
@@ -337,3 +339,45 @@ def test_emitter_up_to_date_skip_and_rerun_on_delete_or_modify(tmp_path):
     assert fourth.manifest["stages"]["export_macros"]["status"] == "executed"
     assert fourth.manifest["stages"]["export_macros"]["cache_miss_reason"] == "missing_output: macros.tex"
     assert macros_path.is_file()
+
+
+def test_parity_check_stage_identical_tolerance_and_missing(tmp_path):
+    ours = tmp_path / "ours"
+    ref = tmp_path / "ref"
+    for d in (ours, ref):
+        (d / "sub").mkdir(parents=True)
+    pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]}).to_csv(ref / "sub" / "same.csv", index=False)
+    shutil.copy(ref / "sub" / "same.csv", ours / "sub" / "same.csv")
+    pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]}).to_csv(ref / "close.csv", index=False)
+    pd.DataFrame({"a": [1.0 + 1e-12, 2.0], "b": ["x", "y"]}).to_csv(ours / "close.csv", index=False)
+    pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]}).to_csv(ref / "off.csv", index=False)
+    pd.DataFrame({"a": [1.5, 2.0], "b": ["x", "y"]}).to_csv(ours / "off.csv", index=False)
+    pd.DataFrame({"a": [1.0], "b": ["x"]}).to_csv(ref / "shape.csv", index=False)
+    pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]}).to_csv(ours / "shape.csv", index=False)
+    pd.DataFrame({"a": [1.0, 2.0], "b": ["x", "y"]}).to_parquet(ours / "only_ours.parquet", index=False)
+    (ref / "notes.txt").write_text("not matched by include")
+
+    cfg = {"output": {"reports_dir": str(tmp_path / "reports")}, "parity": {"ours_dir": str(ours), "reference_dir": str(ref), "abs_tol": 1e-8, "rel_tol": 1e-6}}
+    executor = StageExecutor(cfg, "cfg.yaml")
+    out = executor.run("parity", ParityCheckStage(), {}, cache=False, produces=["parity_results"])
+    by_path = {r["path"]: r for r in out["parity_results"].to_dict("records")}
+    assert by_path["sub/same.csv"]["status"] == "identical"
+    assert by_path["close.csv"]["status"] == "within_tolerance"
+    assert by_path["close.csv"]["max_abs"] < 1e-11
+    assert by_path["off.csv"]["status"] == "failed"
+    assert by_path["off.csv"]["max_abs"] == 0.5
+    assert by_path["shape.csv"]["status"] == "failed"
+    assert by_path["only_ours.parquet"]["status"] == "missing"
+    assert "notes.txt" not in by_path
+
+    summary = executor.manifest["parity"]
+    assert (summary["total"], summary["identical"], summary["within_tolerance"], summary["failed"], summary["missing"]) == (5, 1, 1, 2, 1)
+    assert summary["report_path"] == "parity_report.json"
+    report = json.loads((tmp_path / "reports" / "parity_report.json").read_text(encoding="utf-8"))
+    assert report["summary"]["total"] == 5
+    worst = {f["path"]: f for f in report["files"]}["off.csv"]["worst_cell"]
+    assert worst["column"] == "a" and worst["row"] == 0 and worst["abs_diff"] == 0.5
+
+    cfg_strict = {"output": {"reports_dir": str(tmp_path / "reports_strict")}, "parity": {"ours_dir": str(ours), "reference_dir": str(ref), "fail_on_error": True}}
+    with pytest.raises(ValueError, match="2 failed, 1 missing"):
+        ParityCheckStage().run({}, cfg_strict)

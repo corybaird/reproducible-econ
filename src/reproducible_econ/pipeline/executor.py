@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 EMITTED_FILES_KEY = "_reproducible_econ_emitted_files"
 CLAIMS_SUMMARY_KEY = "_reproducible_econ_claims_summary"
+PARITY_SUMMARY_KEY = "_reproducible_econ_parity_summary"
 
 
 def _resolve_path(raw_path, project_root):
@@ -140,6 +141,7 @@ class StageExecutor:
         finally:
             emitted_paths = data.pop(EMITTED_FILES_KEY, [])
             claims_summary = data.pop(CLAIMS_SUMMARY_KEY, None)
+            parity_summary = data.pop(PARITY_SUMMARY_KEY, None)
 
         for key in output_keys:
             if key not in data or not isinstance(data[key], pd.DataFrame):
@@ -164,6 +166,8 @@ class StageExecutor:
                 emitted_labels.append(label)
         if claims_summary is not None:
             self._manifest.record_claims(claims_summary)
+        if parity_summary is not None:
+            self._manifest.record_parity(parity_summary)
 
         recorded_fp = fp_result.fingerprint if fp_result is not None else (emitter_fp.fingerprint if emitted_paths else None)
         recorded_miss = miss_reason if (cache or emitted_paths) else None

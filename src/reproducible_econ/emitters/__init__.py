@@ -21,6 +21,7 @@ from reproducible_econ.emitters.macros import (
     SHORT_SUFFIXES,
     LatexMacroStage,
 )
+from reproducible_econ.emitters.parity import ParityCheck, ParityCheckStage
 from reproducible_econ.emitters.tables import LatexTableStage
 
 __all__ = [
@@ -32,5 +33,7 @@ __all__ = [
     "FigureStageBase",
     "LatexMacroStage",
     "LatexTableStage",
+    "ParityCheck",
+    "ParityCheckStage",
     "record_emitted_file",
 ]
