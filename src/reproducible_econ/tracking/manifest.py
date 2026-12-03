@@ -17,6 +17,7 @@ from reproducible_econ.tracking.fingerprint import (
 from reproducible_econ.tracking.metadata import CacheArtifactMetadata
 
 MANIFEST_VERSION = "2"
+NUMERIC_ENV_VARS = ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")
 MANIFEST_PACKAGES = ("pandas", "pyarrow", "pyyaml", "reproducible-econ", "matplotlib")
 
 
@@ -29,6 +30,20 @@ def summarize_artifact(value):
             "frame_sha256": CacheArtifactMetadata.frame_sha256(value),
         }
     return {"type": type(value).__name__}
+
+
+def numeric_environment():
+    """Capture settings that move floating-point results at the last-digit level."""
+    env = {name: os.environ.get(name) for name in NUMERIC_ENV_VARS}
+    try:
+        import numpy as np
+
+        blas = np.show_config(mode="dicts").get("build_dependencies", {}).get("blas", {}).get("name")
+        numpy_version = np.__version__
+    except (TypeError, KeyError, AttributeError):  # older numpy without mode="dicts"
+        blas = None
+        numpy_version = None
+    return {"blas_backend": blas, "numpy_version": numpy_version, "thread_env": env}
 
 
 class RunManifest:
@@ -53,6 +68,7 @@ class RunManifest:
             "python_version": sys.version.split()[0],
             "platform": platform.platform(),
             "dependencies": core_dependency_versions(packages),
+            "environment": numeric_environment(),
             "inputs": {},
             "outputs": {},
             "stage_timings_sec": {},
@@ -68,6 +84,16 @@ class RunManifest:
             "sha256": digest or sha256_file(file_path),
             "bytes": file_path.stat().st_size,
         }
+
+    def record_reference(self, reference_cfg, project_root):
+        """Record the sha256 of every file under a reference tree plus its stated source."""
+        root = Path(reference_cfg["dir"])
+        if not root.is_absolute():
+            root = Path(project_root) / root
+        files = {}
+        for path in sorted(p for p in root.rglob("*") if p.is_file()):
+            files[path.relative_to(root).as_posix()] = sha256_file(path)
+        self.data["reference"] = {"dir": str(root), "source": reference_cfg.get("source"), "files": files}
 
     def record_inputs(self, source_checksums):
         """Record a mapping of {path_str: sha256} into the inputs inventory."""

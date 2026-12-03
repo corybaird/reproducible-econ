@@ -93,6 +93,7 @@ class PipelineRunner:
                 phase=defn.phase,
                 produces=list(defn.produces),
             )
+            executor.record_artifacts(defn.name, defn.artifacts)
         self.manifest_path = executor.finalize()
         self.last_manifest = executor.manifest
         logger.info("Pipeline complete; manifest written to %s", self.manifest_path)

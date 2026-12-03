@@ -19,7 +19,7 @@ class BaseStage(ABC):
 class StageDefinition:
     """Normalized specification and dynamic loader for a declared pipeline stage."""
 
-    def __init__(self, name, module, class_name, phase="default", order=0, requires=None, produces=None, cache=False, cache_inputs=None, cache_outputs=None, init_args=None, enabled_config=None):
+    def __init__(self, name, module, class_name, phase="default", order=0, requires=None, produces=None, cache=False, cache_inputs=None, cache_outputs=None, init_args=None, enabled_config=None, artifacts=None):
         self.name = name
         self.module = module
         self.class_name = class_name
@@ -32,6 +32,7 @@ class StageDefinition:
         self.cache_outputs = tuple(cache_outputs) if cache_outputs is not None else self.produces
         self.init_args = dict(init_args) if init_args is not None else {}
         self.enabled_config = enabled_config
+        self.artifacts = tuple(artifacts or ())
 
     @property
     def class_path(self):
@@ -69,6 +70,7 @@ class StageDefinition:
             cache_outputs=cache_outputs,
             init_args=init_args,
             enabled_config=spec.get("enabled_config"),
+            artifacts=spec.get("artifacts"),
         )
 
     @staticmethod

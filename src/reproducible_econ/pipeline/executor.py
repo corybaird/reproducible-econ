@@ -47,6 +47,18 @@ class StageExecutor:
             run_timestamp=run_timestamp,
         )
         self.manifest = self._manifest.data
+        if config.get("reference"):
+            self._manifest.record_reference(config["reference"], self.project_root)
+
+    def record_artifacts(self, stage_name, patterns):
+        """Record sha256 of every file matched by a stage's artifact globs under project_root."""
+        count = 0
+        for pattern in patterns or ():
+            for path in sorted(self.project_root.glob(pattern)):
+                if path.is_file():
+                    self._manifest.record_output(path, stage_name, reports_dir=self.reports_dir)
+                    count += 1
+        return count
 
     def run(self, name, stage, data, cache_inputs=None, cache=False, output_keys=None, upstream_keys=None, phase=None, produces=None):
         """Execute a stage or load its declared DataFrame outputs from cache."""

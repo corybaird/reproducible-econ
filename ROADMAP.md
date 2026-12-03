@@ -5,7 +5,7 @@ Status: `0.1.0` beta, stage runner, cache, manifest, emitters and claim checks o
 ## 0.1.x - hardening
 - Publish to PyPI
 - Data download and standardization scripts for each applied project
-- More cache artifact types beyond pandas DataFrames
+- More cache artifact types beyond pandas DataFrames (non-DataFrame outputs are now hashed into the manifest via `artifacts:` globs; parquet caching for them is still open)
 - Parity checks against a reference output tree (shipped, `ParityCheckStage`)
 - External programs (MATLAB / Julia / Stata) as recorded stages (shipped, `CommandStage`)
 
