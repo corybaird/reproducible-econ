@@ -14,7 +14,7 @@ Config-driven stage execution, atomic parquet DataFrame caching, provenance mani
 - **One-command pipeline runner:** Load a single YAML config (`includes:` + `${var}` interpolation), validate the stage DAG (cycle and missing-producer checks), and execute stages in topological order via `uv run python -m reproducible_econ.pipeline.runner --config <yaml>`.
 - **Atomic stage cache with v2 fingerprints:** Cache declared pandas DataFrame outputs as parquet with metadata sidecars, SHA-256 verification before load, retention pruning, and explicit `cache_miss_reason` diagnostics (`no_cache`, `no_cache_flag`, `fingerprint_changed: <components>`, `checksum_mismatch`, `metadata_mismatch`).
 - **Run manifest (`run_manifest.json`):** Record Git commit and dirty state (staged + unstaged), Python and public package versions, config SHA-256, input/output file inventories, per-stage timings/fingerprints/artifact summaries, and claim verification counts.
-- **Report emitters:** Emit booktabs LaTeX tables (`LatexTableStage`), `\newcommand` paper macros (`LatexMacroStage`), optional matplotlib figures (`FigureStageBase`), and declarative econometric claim checks (`ClaimCheckStage`).
+- **Report emitters:** Emit booktabs LaTeX tables (`LatexTableStage`), `\newcommand` paper macros (`LatexMacroStage`), optional matplotlib figures (`FigureStageBase`), declarative econometric claim checks (`ClaimCheckStage`), and output-vs-reference tree parity checks (`ParityCheckStage`).
 
 It intentionally contains no LLM, transformer, cloud, Overleaf API, or agent dependencies.
 
@@ -144,6 +144,7 @@ If you also want a timestamped archive of each manifest alongside `run_manifest.
 - `reproducible_econ.emitters.LatexMacroStage`: Emits `\newcommand` macros from tidy DataFrames with strict checks for missing, ambiguous, NaN, or colliding macro names.
 - `reproducible_econ.emitters.FigureStageBase`: Base stage for `matplotlib` figures with lazy import, headless `"Agg"` backend setup, optional `.mplstyle`, and configurable `skip`/`error` behavior when the `figures` extra is absent.
 - `reproducible_econ.emitters.ClaimCheckStage`: Verifies declarative claims (`sign`, `coef` ± `tol`, `pval_below`/`pval_above`/`pval_between`, `n_obs`, `date_min`/`date_max`, and generic `bounds`), writes `claims_report.json`, and records counts in `run_manifest.json["claims"]`.
+- `reproducible_econ.emitters.ParityCheckStage`: Compares an output tree against a reference tree file by file (sha256 identity, per-cell tolerances for CSV/parquet, missing files), writes `parity_report.json`, and records counts in `run_manifest.json["parity"]`.
 
 ## Direct `StageExecutor` Usage
 

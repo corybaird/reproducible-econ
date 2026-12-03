@@ -54,3 +54,26 @@ A claim is `passed`, `failed` (assertion unmet), or `unresolved` (missing/empty 
 - Results are written to `output.claims_path` (default `reports_dir/claims_report.json`) as `{"summary": {total, passed, failed, unresolved}, "claims": [...]}`.
 - The stage publishes a `claims_results` DataFrame artifact and records summary counts in `run_manifest.json["claims"]`.
 - `fail_on_error` — the default `false` logs warnings and keeps the manifest; `true` raises `ValueError` when any claim is `failed` or `unresolved`.
+
+## Parity — `ParityCheckStage`
+
+`emitters/parity.py`. `ParityCheck` compares every file in an output tree against a reference tree (for example a replication package's shipped outputs) at the same relative path; `ParityCheckStage` runs it.
+
+Driven by the `parity` config block:
+
+- `ours_dir` (default `reports/tables`) and `reference_dir` (required)
+- `include` — glob patterns evaluated under both roots (default `["**/*.csv", "**/*.parquet"]`); other files are compared as bytes when matched
+- `abs_tol`, `rel_tol` — a cell passes when its absolute difference is at most `abs_tol` or its relative difference (divided by the larger magnitude) is at most `rel_tol` (defaults `1e-8`, `1e-6`)
+- `report_path` — default `output.parity_path` or `reports_dir/parity_report.json`
+- `fail_on_error` — raise `ValueError` when any file is `failed` or `missing`
+
+Per-file `status`:
+
+- `identical` — sha256 of both files matches
+- `within_tolerance` — every numeric cell within tolerance, every string cell equal
+- `failed` — shape or column mismatch, string cells differ, numeric cells outside tolerance, or bytes differ for non-tabular files
+- `missing` — present on one side only (`side` records which)
+
+- The report is `{"summary", "ours_dir", "reference_dir", "abs_tol", "rel_tol", "files": [...]}`; each tabular file records `cells_compared`, `max_abs`, `max_rel` and the `worst_cell` (row, column, both values).
+- The stage publishes a `parity_results` DataFrame artifact and records summary counts in `run_manifest.json["parity"]`.
+
